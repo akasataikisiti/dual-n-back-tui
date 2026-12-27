@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dual-n-back-tui"
+dynamic = ["version"]
+description = "Play Dual N-Back in a terminal with spoken letters and animated tiles."
+readme = "README.en.md"
+authors = [{name = "akasataikisiti"}]
+license = "MIT"
+requires-python = ">=3.9"
+keywords = ["dual-n-back", "terminal", "curses", "tui"]
+classifiers = [
+    "Environment :: Console :: Curses",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+dnb = "dual_n_back_tui.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/akasataikisiti/dual-n-back-tui"
+Issues = "https://github.com/akasataikisiti/dual-n-back-tui/issues"
+
+[tool.setuptools]
+packages = ["dual_n_back_tui"]
+
+[tool.setuptools.dynamic]
+version = {attr = "dual_n_back_tui.__version__"}
+
+[tool.setuptools.package-data]
+dual_n_back_tui = ["sounds/*.wav"]

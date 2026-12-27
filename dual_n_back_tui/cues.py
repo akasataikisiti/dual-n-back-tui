@@ -1,6 +1,7 @@
 """Pre-render mono PCM cues so speech synthesis never blocks a trial."""
 
-import io
+import shutil
+import sys
 import math
 import subprocess as sp
 import tempfile
@@ -14,12 +15,8 @@ RATE = 22050
 
 @lru_cache(maxsize=8)
 def voice(letter):
-    data = sp.check_output(
-        ["espeak-ng", "-v", "en-us", "-s", "185", "-a", "85", "--stdout", letter],
-        stderr=sp.DEVNULL,
-        timeout=3,
-    )
-    with wave.open(io.BytesIO(data)) as wav:
+    path = Path(__file__).parent / "sounds" / f"{letter}.wav"
+    with wave.open(str(path)) as wav:
         if (wav.getframerate(), wav.getsampwidth(), wav.getnchannels()) != (RATE, 2, 1):
             raise ValueError("Unsupported speech format")
         return array("h", wav.readframes(RATE * 2))
@@ -40,40 +37,71 @@ def render(letter, click):
     return samples.tobytes()
 
 
+class AudioError(Exception):
+    pass
+
+
+def players():
+    commands = [
+        [
+            "paplay",
+            "--client-name=Dual N-Back",
+            "--stream-name=Dual N-Back",
+            "--latency-msec=30",
+        ],
+        ["pw-play"],
+        ["aplay", "-q"],
+    ]
+    if sys.platform == "darwin":
+        commands.insert(0, ["afplay"])
+    return [cmd for cmd in commands if shutil.which(cmd[0])]
+
+
 class Audio:
     def __init__(self):
         self.temp = tempfile.TemporaryDirectory(prefix="dnb-")
         self.player = None
+        self.commands = players()
+        self.enabled = False
 
     def prepare(self, sound, click):
         self.enabled = sound or click
+        if not self.enabled:
+            return
+        if not self.commands:
+            raise AudioError()
         for letter in "ABCDEFGH" if sound else [""]:
-            path = Path(self.temp.name, letter or "tick")
-            path.write_bytes(render(letter, click))
+            path = Path(self.temp.name, (letter or "tick") + ".wav")
+            with wave.open(str(path), "wb") as wav:
+                wav.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
+                wav.writeframes(render(letter, click))
 
     def play(self, letter):
         if not self.enabled:
             return
         self.stop()
-        self.player = sp.Popen(
-            [
-                "paplay",
-                # PipeWire restores volume by application name across runs.
-                "--client-name=Dual N-Back",
-                "--stream-name=Dual N-Back",
-                "--raw",
-                "--format=s16ne",
-                "--channels=1",
-                "--rate=22050",
-                "--latency-msec=30",
-                str(Path(self.temp.name, letter or "tick")),
-            ],
-            stderr=sp.DEVNULL,
-        )
+        self.path = str(Path(self.temp.name, (letter or "tick") + ".wav"))
+        self._start()
+
+    def _start(self):
+        while self.commands:
+            try:
+                self.player = sp.Popen(
+                    [*self.commands[0], self.path],
+                    stdin=sp.DEVNULL,
+                    stdout=sp.DEVNULL,
+                    stderr=sp.DEVNULL,
+                )
+                return
+            except OSError:
+                self.commands.pop(0)
+        raise AudioError()
 
     def check(self):
         if self.player and self.player.poll() not in (None, 0):
-            raise OSError("paplay failed")
+            self.player = None
+            self.commands.pop(0)
+            self._start()
 
     def stop(self):
         if self.player:

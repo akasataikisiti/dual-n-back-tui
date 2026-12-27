@@ -1,21 +1,19 @@
-import runpy
 import unittest
-from pathlib import Path
 
-ui = runpy.run_path(str(Path(__file__).with_name("dnb")))
+from dual_n_back_tui import ui
 
 
 class TileTests(unittest.TestCase):
     def test_quadrant_masks(self):
-        blocks = ui["QUADRANTS"]
+        blocks = ui.QUADRANTS
         self.assertEqual(len(set(blocks)), 16)
         for large, width, height in [(False, 7, 6), (True, 11, 10)]:
-            images = [ui["glyph"](shape, large) for shape in range(4)]
+            images = [ui.glyph(shape, large) for shape in range(4)]
             self.assertEqual(len(set(images)), 4)
             for image in images:
                 self.assertEqual(len(image) * 2, height)
                 for line in image:
-                    self.assertEqual(ui["width"](line), width)
+                    self.assertEqual(ui.width(line), width)
                     for offset in (0, 2):
                         pixels = [
                             (blocks.index(ch) >> bit) & 1

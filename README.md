@@ -2,26 +2,41 @@
 
 [English](README.en.md) · [テスト](https://github.com/akasataikisiti/dual-n-back-tui/actions/workflows/tests.yml) · [MIT License](LICENSE)
 
-位置と英字の音声を覚え、N 個前と一致した項目を答える Linux 向けのターミナルゲームです。
+位置と英字の音声を覚え、N 個前と一致した項目を答える Linux / macOS 向けのターミナルゲームです。
 形と色も追加できます。
 
 <img src="docs/gameplay.gif" width="560" alt="2-backで位置、形、色を順に当てて180点を獲得するプレイ画面">
 
 この録画では、2つ前と位置が同じ黄色い三角で A、形が同じ赤い丸で S、色が同じ黄色い星で D を押しています。
 
-## 起動方法
+## すぐ遊ぶ
+
+[uv](https://docs.astral.sh/uv/) があれば、次の1行で起動できます。
 
 ```sh
-git clone https://github.com/akasataikisiti/dual-n-back-tui.git
-cd dual-n-back-tui
-./dnb
+uvx --from https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.0.0/dual_n_back_tui-1.0.0-py3-none-any.whl dnb
 ```
 
-tmux 内でも通常の端末でも動きます。
-UTF-8、日本語フォント、256色、54列×20行以上が必要です。tmux の小さいペインでは prefix → z で拡大できます。
+どこからでも `dnb` で起動できるようにするには、次のコマンドを実行します。
 
-Python 3.9 以降の curses、英字合成に espeak-ng、再生に paplay と PulseAudio 互換サーバーを使います。
-Arch Linux の音声用パッケージは espeak-ng と libpulse です。pip やネット接続は不要です。
+```sh
+uv tool install https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.0.0/dual_n_back_tui-1.0.0-py3-none-any.whl
+dnb
+```
+
+PATH の案内が出た場合は `uv tool update-shell` を実行して端末を開き直してください。削除は `uv tool uninstall dual-n-back-tui` です。
+
+### Python や uv を入れずに遊ぶ
+
+[GitHub Releases](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest) で Linux x86_64 または macOS Apple Silicon 用の `dnb-*.tar.gz` を選び、空のディレクトリに展開して `./dnb` を実行します。macOS 版は未署名です。起動が制限された場合は上記の uv 版をご利用ください。
+
+### 動作環境
+
+- Linux / macOS。UTF-8、256色、54列×20行以上の端末を使用してください。tmux 内でも動作します。
+- 言語は自動選択されます。設定画面の Shift+L で日本語と英語を切り替えて保存できます。今回だけ切り替えるには `dnb --lang ja` または `dnb --lang en` を使います。
+- A〜H の発音は eSpeak NG で生成済みの音声を同梱しています。Linux は paplay、pw-play、aplay の順で利用できるものを試し、macOS では afplay を優先します。Arch Linux で paplay を追加する場合は libpulse を利用できます。
+- `dnb --doctor` で端末や音声コマンドを確認できます。実際の試聴は設定画面の t で行います。`dnb --silent` は保存済みの音声設定を維持して無音で起動します。
+- ソースから実行する場合は Python 3.9 以上と curses が必要です。リポジトリのルートで `./dnb` を実行してください。
 
 ## 最初の1回
 

@@ -1,6 +1,6 @@
 import random
 import unittest
-from game import Settings, generate, judge
+from dual_n_back_tui.game import Settings, generate, judge
 
 
 class GameTests(unittest.TestCase):

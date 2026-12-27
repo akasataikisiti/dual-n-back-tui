@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish_pypi:
+        description: Publish an existing release to PyPI (select its tag)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Test and package
+        run: |
+          python -m unittest discover -v
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$(./dnb --version)" = "dnb ${GITHUB_REF_NAME#v}"
+          fi
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          python -m pip install --no-deps dist/*.whl
+          (cd "$RUNNER_TEMP" && dnb --version && dnb --doctor)
+          DNB_BINARY="$(command -v dnb)" python -m unittest test_app.AppTests.test_terminal
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python
+          path: dist/*
+          if-no-files-found: error
+
+  binary:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux-x86_64
+          - os: macos-15
+            target: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build and smoke-test standalone executable
+        run: |
+          python -m pip install pyinstaller==6.22.3
+          cp dnb entry.py
+          python -m PyInstaller --onefile --name dnb --collect-data dual_n_back_tui entry.py
+          dist/dnb --doctor
+          DNB_BINARY="$PWD/dist/dnb" python -m unittest test_app.AppTests.test_terminal
+          tar -czf dnb-${{ matrix.target }}.tar.gz -C dist dnb -C "$PWD" LICENSE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dnb-*.tar.gz
+          if-no-files-found: error
+
+  github:
+    if: github.event_name == 'push'
+    needs: [package, binary]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish tested files
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.whl *.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Dual N-Back TUI $GITHUB_REF_NAME" \
+            --notes "Run with uvx --from https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$(basename *.whl) dnb or extract the archive for your platform and run ./dnb. The macOS build is unsigned." \
+            *.whl *.tar.gz SHA256SUMS
+
+  pypi:
+    needs: [package, binary, github]
+    if: >-
+      always() && !cancelled() && startsWith(github.ref, 'refs/tags/v') &&
+      needs.package.result == 'success' && needs.binary.result == 'success' &&
+      ((needs.github.result == 'success' && vars.PYPI_ENABLED == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_pypi))
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Get the exact distributions published on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p 'dual_n_back_tui-*' -p SHA256SUMS
+          sha256sum --ignore-missing --check SHA256SUMS
+          mkdir dist
+          mv dual_n_back_tui-*.whl dual_n_back_tui-*.tar.gz dist/
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
