@@ -102,6 +102,14 @@ class AppTests(unittest.TestCase):
 
             try:
                 self.assertNotRegex(expect("Quit"), "[ぁ-龯]")
+                os.write(master, b"cs")
+                expect("TRAINING ACTIVITY")
+                os.write(master, b"h\r")
+                expect("PERFORMANCE")
+                os.write(master, b"\t")
+                expect("TRAINING ACTIVITY")
+                os.write(master, b"\x1b")
+                expect("Quit")
                 os.write(master, b"L")
                 expect("試聴")
                 os.write(master, b"lhjjkl\r")

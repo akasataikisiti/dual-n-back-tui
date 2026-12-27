@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "dual-n-back-tui"
 dynamic = ["version"]
 description = "Play Dual N-Back in a terminal with spoken letters and animated tiles."
-readme = "README.en.md"
+readme = "README.md"
 authors = [{name = "akasataikisiti"}]
 license = "MIT"
 requires-python = ">=3.9"

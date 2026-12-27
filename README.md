@@ -1,65 +1,103 @@
-# Dual N-Back ターミナル版
+<p align="center"><img src="https://raw.githubusercontent.com/akasataikisiti/dual-n-back-tui/main/docs/logo.png" width="124" alt="Dual N-Back TUI"></p>
+<h1 align="center">Dual N-Back TUI</h1>
+<p align="center">
+  <a href="https://github.com/akasataikisiti/dual-n-back-tui/actions/workflows/tests.yml"><img src="https://github.com/akasataikisiti/dual-n-back-tui/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/akasataikisiti/dual-n-back-tui/releases/latest"><img src="https://img.shields.io/github/v/release/akasataikisiti/dual-n-back-tui?color=2dbba2" alt="Release"></a>
+  <a href="https://github.com/akasataikisiti/dual-n-back-tui/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-a78bfa" alt="MIT"></a>
+</p>
 
-[English](README.en.md) · [テスト](https://github.com/akasataikisiti/dual-n-back-tui/actions/workflows/tests.yml) · [MIT License](LICENSE)
+[English](https://github.com/akasataikisiti/dual-n-back-tui#readme) · [日本語](https://github.com/akasataikisiti/dual-n-back-tui/blob/main/README.ja.md) · [Changelog](https://github.com/akasataikisiti/dual-n-back-tui/blob/main/CHANGELOG.md)
 
-位置と英字の音声を覚え、N 個前と一致した項目を答える Linux / macOS 向けのターミナルゲームです。
-形と色も追加できます。
+Play Dual N-Back in a Linux or macOS terminal or tmux. Watch the grid and listen to spoken letters. Press a key for each feature that matches the one **N turns ago**. You can add shapes and colors for a harder round.
 
-<img src="docs/gameplay.gif" width="560" alt="2-backで位置、形、色を順に当てて180点を獲得するプレイ画面">
+The interface follows your locale. Press **Shift+L** in settings to switch between English and Japanese. This choice is saved. Use `dnb --lang en` or `dnb --lang ja` for a single session.
 
-この録画では、2つ前と位置が同じ黄色い三角で A、形が同じ赤い丸で S、色が同じ黄色い星で D を押しています。
+<img src="https://raw.githubusercontent.com/akasataikisiti/dual-n-back-tui/main/docs/gameplay.gif" width="560" alt="A 2-back game with three consecutive matches. The player presses A for position, S for shape, then D for color and scores 180 points.">
 
-## すぐ遊ぶ
+*In this silent demo, the yellow triangle matches the purple square's position two turns earlier. The red circle then matches the orange circle's shape, and the yellow star matches the triangle's color.*
 
-[uv](https://docs.astral.sh/uv/) があれば、次の1行で起動できます。
+## Training activity
+
+Press **S** in settings or run `dnb --stats` to see 22 weeks of completed sessions. Press **C** in settings to cycle through three themes. The screenshots use sample history.
+
+| Mint | Dusk | Amber |
+| :---: | :---: | :---: |
+| ![Mint](https://raw.githubusercontent.com/akasataikisiti/dual-n-back-tui/main/docs/mint.png) | ![Dusk](https://raw.githubusercontent.com/akasataikisiti/dual-n-back-tui/main/docs/dusk.png) | ![Amber](https://raw.githubusercontent.com/akasataikisiti/dual-n-back-tui/main/docs/amber.png) |
+
+<img src="https://raw.githubusercontent.com/akasataikisiti/dual-n-back-tui/main/docs/stats.png" width="510" alt="Performance by feature / 項目ごとの詳細統計">
+
+- Move by week with **← →** or by day with **↑ ↓**. Scroll back past the first column for earlier weeks. Press **0** for today or **Enter** for the selected day's performance.
+- **Tab** switches views. In Performance, use **← →** to compare all time, the last 30 days, the latest session, the selected day and the current mode. Press **S** on the results screen to review the round you just played.
+- Hit rate uses matching trials. False alarm rate uses nonmatches. Accuracy includes correct skips. Reaction time averages the final key press on hits only. A dash means there are no applicable data.
+- A streak through yesterday stays active today. The game estimates missing years in v1.0 records from file dates and session order. Those records have no reaction times.
+
+## Quick start
+
+Try it with [uv](https://docs.astral.sh/uv/) without installing a permanent command.
 
 ```sh
-uvx --from https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.0.0/dual_n_back_tui-1.0.0-py3-none-any.whl dnb
+uvx --from https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.1.0/dual_n_back_tui-1.1.0-py3-none-any.whl dnb
 ```
 
-どこからでも `dnb` で起動できるようにするには、次のコマンドを実行します。
+To keep the command available from any directory, install the wheel.
 
 ```sh
-uv tool install https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.0.0/dual_n_back_tui-1.0.0-py3-none-any.whl
+uv tool install https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.1.0/dual_n_back_tui-1.1.0-py3-none-any.whl
 dnb
 ```
 
-PATH の案内が出た場合は `uv tool update-shell` を実行して端末を開き直してください。削除は `uv tool uninstall dual-n-back-tui` です。
+If uv warns about PATH, run `uv tool update-shell` and reopen your terminal. To remove the tool, run `uv tool uninstall dual-n-back-tui`.
 
-### Python や uv を入れずに遊ぶ
+### Standalone downloads
 
-[GitHub Releases](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest) で Linux x86_64 または macOS Apple Silicon 用の `dnb-*.tar.gz` を選び、空のディレクトリに展開して `./dnb` を実行します。macOS 版は未署名です。起動が制限された場合は上記の uv 版をご利用ください。
+Extract the [release archive](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest) into an empty directory, then run `./dnb`. No Python or uv installation is required.
 
-### 動作環境
+| Platform | Download |
+| --- | --- |
+| Linux x86_64 | [dnb-linux-x86_64.tar.gz](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest/download/dnb-linux-x86_64.tar.gz) |
+| macOS Apple Silicon | [dnb-macos-arm64.tar.gz](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest/download/dnb-macos-arm64.tar.gz) |
 
-- Linux / macOS。UTF-8、256色、54列×20行以上の端末を使用してください。tmux 内でも動作します。
-- 言語は自動選択されます。設定画面の Shift+L で日本語と英語を切り替えて保存できます。今回だけ切り替えるには `dnb --lang ja` または `dnb --lang en` を使います。
-- A〜H の発音は eSpeak NG で生成済みの音声を同梱しています。Linux は paplay、pw-play、aplay の順で利用できるものを試し、macOS では afplay を優先します。Arch Linux で paplay を追加する場合は libpulse を利用できます。
-- `dnb --doctor` で端末や音声コマンドを確認できます。実際の試聴は設定画面の t で行います。`dnb --silent` は保存済みの音声設定を維持して無音で起動します。
-- ソースから実行する場合は Python 3.9 以上と curses が必要です。リポジトリのルートで `./dnb` を実行してください。
+The macOS executable is unsigned. If macOS blocks it, use the wheel above.
 
-## 最初の1回
+## Requirements
 
-1. T を押すたびに A から H まで順番に試聴できます。Enter で開始します。
-2. 最初の2回は位置と読み上げた英字を覚えます。
-3. 3回目からは毎回、2回前と位置が同じなら A、英字が同じなら F を押します。
-   両方なら両方、どちらも違えば押さずに待ちます。表示中にもう一度押すと取り消せます。
-4. Esc で中断します。完走後は Enter で再挑戦、H で履歴、Esc で設定に戻ります。
+- Use a UTF-8 terminal with 256 colors, Unicode block glyphs and at least 54 columns by 20 rows. Japanese mode also needs a Japanese font.
+- The eight letter clips were generated with eSpeak NG and are bundled. On Linux the game tries `paplay`, `pw-play`, then `aplay`. On macOS it tries `afplay` first.
+- Run `dnb --doctor` to check terminal capabilities and installed audio commands. Press **t** in settings to hear a sample. Use `dnb --silent` to start without audio while preserving your saved sound preferences.
+- To run from source, use Python 3.9+ with curses and run `./dnb` in the repository root. No pip packages are required.
 
-設定は ↑↓（k / j）で選び、←→（h / l）で変更します。位置は常に有効です。形は S、色は D です。
-Shift+H で履歴、Shift+K で4つの回答キーを順に変更できます。Q で設定画面から終了します。
-無音で遊ぶ場合は「音声 A-H」と「切替音」の両方を off にしてください。
+## First round
 
-## ブラウザ版との対応
+Press **t** to preview a spoken letter, then **Enter** to start. By default, you play 2-back with position and sound enabled. Memorize the first two turns (記憶). Starting on turn three (問題), compare each cue with the one two turns earlier.
 
-初回は位置と音声を有効にしています。ブラウザ版と同じ位置のみで始めるには「音声 A-H」を off にします。
-N は1〜9、盤面は3〜5マス四方、採点対象は5〜100問です。準備は別に N 回あります。
-各項目が N 回前と一致する確率は独立に30%です。1ヒットで 10 × N × 有効項目数 を加点し、減点はありません。
-正答率は参照版と同じくヒット数を問題数で割った値です。正しく押さなかった回は分子に含みません。
+| Key | Feature | Press when these match |
+| --- | --- | --- |
+| A | 位置 | Grid cell |
+| S | 形 | Shape |
+| D | 色 | Color |
+| F | 音 | Spoken letter |
 
-有効項目が1〜4個の順に、表示時間は1500、1800、2350、2900ms、間隔は500、600、700、800msです。
-表示時間のみ -300〜+2000ms の補正ができます。タイルの大きさは端末の行数に合わせて変わります。図形は端末のブロック文字、音声はローカル合成です。
-設定と直近50件の結果は `$XDG_STATE_HOME/dual-n-back/`（既定は `~/.local/state/dual-n-back/`）に保存します。
-履歴の棒グラフは直近20回です。ブラウザ版のデータとは独立しています。
+Press all matching keys while the tile is visible. Press the same key again to undo an answer. If nothing matches, wait. **Esc** ends the round early. After a completed round, press **Enter** to replay or **Esc** to return to settings.
 
-出題・採点と図形描画のテストは `python3 -m unittest -v` で実行できます。
+## Settings
+
+Use **j / k** or **↓ / ↑** to move and **h / l** or **← / →** to change a value. **Shift+K** remaps the four keys in the order shown above. **Shift+H** opens history. **q** quits from settings.
+
+| Menu item | Options |
+| --- | --- |
+| N レベル | 1–9 turns back |
+| 盤面サイズ | 3×3, 4×4 or 5×5 |
+| 問題数 | 5–100 scored turns after N warm-up turns |
+| 形 / 色 / 音声 A-H | Toggle shape, color and speech independently. Position stays on. |
+| 回答時間補正 | Adjust the response window by −300 to +2,000 ms |
+| タイマー / 切替音 | Toggle the timer bar and the cue sound |
+
+For silent play, turn off both **音声 A-H** and **切替音**.
+
+## Scoring and history
+
+Each active feature independently has a 30% chance of matching. Each hit earns **10 × N × number of active features** points. Misses and false alarms cost no points. The results screen percentage (正答率) counts hits divided by all scored turns for that feature, including turns without a match in the denominator.
+
+Settings and all completed sessions are stored in `$XDG_STATE_HOME/dual-n-back/` (default `~/.local/state/dual-n-back/`). The chart shows the last 20 scores.
+
+Run the game logic and tile tests with `python3 -m unittest discover -v`. Tests require no display or audio server.

@@ -55,6 +55,9 @@ def main():
         action="store_true",
         help="start with both sounds off for this session",
     )
+    parser.add_argument(
+        "--stats", action="store_true", help="open activity and performance statistics"
+    )
     args = parser.parse_args()
     lang = args.lang or read("language.json", None) or language()
     if args.doctor:
@@ -64,7 +67,7 @@ def main():
         parser.error("Run dnb in an interactive terminal.")
     audio = Audio()
     try:
-        curses.wrapper(lambda win: UI(win, audio, lang, args.silent).run())
+        curses.wrapper(lambda win: UI(win, audio, lang, args.silent).run(args.stats))
     except KeyboardInterrupt:
         pass
     except curses.error as exc:

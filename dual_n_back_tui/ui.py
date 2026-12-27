@@ -4,6 +4,18 @@ import os
 import time
 import unicodedata
 from collections import Counter
+from datetime import date, datetime, timedelta
+from .stats import (
+    DAY,
+    WEEKS,
+    activity,
+    calendar_start,
+    date_records,
+    metrics,
+    record_answers,
+    streaks,
+    summarize,
+)
 from dataclasses import asdict
 from functools import cache
 from pathlib import Path
@@ -95,16 +107,25 @@ def width(s):
     return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in s)
 
 
-def palette():
+HEAT = FLASH + 6
+THEMES = {
+    "Mint": (80, 221, 84, 210, 16, (237, 23, 30, 43, 121)),
+    "Dusk": (183, 216, 117, 211, 17, (237, 54, 98, 141, 225)),
+    "Amber": (215, 229, 150, 203, 16, (237, 94, 130, 208, 222)),
+}
+
+
+def palette(theme):
+    accent, gold, success, error, ink, heat = THEMES[theme]
     c.use_default_colors()
     pairs = [
         (253, -1),
         (246, -1),
-        (80, -1),
-        (221, -1),
-        (84, -1),
-        (210, -1),
-        (16, 80),
+        (accent, -1),
+        (gold, -1),
+        (success, -1),
+        (error, -1),
+        (ink, accent),
         (239, 234),
         (242, 234),
     ]
@@ -114,6 +135,7 @@ def palette():
     pairs += [(v, 234) for v in colors]
     pairs += list(zip(colors, shades))
     pairs += [(231, bg) for bg in shades]
+    pairs += [(v, -1) for v in heat]
     for i, pair in enumerate(pairs, 1):
         c.init_pair(i, *pair)
 
@@ -125,6 +147,14 @@ class UI:
         self.audio = audio
         self.cfg = Settings(**read("settings.json", {}))
         self.history = read("history.json", [])
+        if self.history:
+            date_records(
+                self.history,
+                datetime.fromtimestamp((ROOT / "history.json").stat().st_mtime).date(),
+            )
+        self.theme = read("theme.json", "Mint")
+        if self.theme not in THEMES:
+            self.theme = "Mint"
         self.row = 0
         self.note = ""
         self.preview = 0
@@ -182,6 +212,13 @@ class UI:
     def menu(self):
         cfg = self.cfg
         self.put(0, "D U A L   /   N - B A C K", CYAN, bold=True)
+        self.put(
+            1,
+            self.tr(
+                f"S 統計    C 配色 {self.theme}", f"S Stats    C Theme {self.theme}"
+            ),
+            MUTED,
+        )
         self.put(
             2,
             self.tr("位置は常に有効    ", "Active    ")
@@ -384,7 +421,7 @@ class UI:
         self.audio.prepare(cfg.sound, cfg.click)
         c.flushinp()
         for t, stim in enumerate(seq):
-            answers, feedback = set(), {}
+            answers, feedback = {}, {}
             self.audio.play(stim[3] if cfg.sound else "")
             for blank, ms in enumerate(cfg.timing):
                 start = time.monotonic()
@@ -412,25 +449,28 @@ class UI:
                     ):
                         i = cfg.keys.find(chr(k).lower())
                         if i in cfg.active:
-                            answers.symmetric_difference_update([i])
+                            if i in answers:
+                                del answers[i]
+                            else:
+                                answers[i] = round((time.monotonic() - start) * 1000)
                 if not blank:
                     feedback, gain = judge(cfg, seq, t, answers)
                     score += gain
-                    for i, status in feedback.items():
-                        totals[i][status] += 1
+                    record_answers(totals, feedback, answers)
         best = max(
             (r["score"] for r in self.history if r["mode"] == cfg.mode), default=None
         )
+        finished = datetime.now()
         self.history.insert(
             0,
             dict(
-                date=time.strftime("%m/%d %H:%M"),
+                date=finished.strftime("%m/%d %H:%M"),
+                day=finished.date().isoformat(),
                 mode=cfg.mode,
                 score=score,
                 stats=totals,
             ),
         )
-        self.history = self.history[:50]
         save("history.json", self.history)
         return self.results(score, totals, best)
 
@@ -480,8 +520,8 @@ class UI:
             self.put(
                 18,
                 self.tr(
-                    "Enter 再挑戦    H 履歴    Esc 設定",
-                    "Enter Retry    H History    Esc Settings",
+                    "Enter 再挑戦   S 詳細   H 履歴   Esc 設定",
+                    "Enter Retry   S Stats   H History   Esc Settings",
                 ),
                 CYAN,
             )
@@ -490,6 +530,8 @@ class UI:
                 return True
             if k in (27, 113):
                 return False
+            if k in (ord("s"), ord("S")):
+                self.statistics(latest=True)
             if k in (ord("h"), ord("H")):
                 self.records()
 
@@ -521,9 +563,9 @@ class UI:
                 labels = "".join(self.tr("位形色音", "PSCA")[i] for i in active)
                 self.put(
                     6 + j,
-                    f"{r['date']}   N{n}   {b}x{b}  {total:3}"
+                    f"{r.get('day', r['date'])} {r['date'][-5:]} N{n}   {b}x{b}  {total:3}"
                     + self.tr("問", " Q")
-                    + f"  {labels}",
+                    + f" {labels}",
                     INK,
                     1,
                 )
@@ -531,7 +573,8 @@ class UI:
             self.put(
                 18,
                 self.tr(
-                    "↑↓ / k j スクロール     Esc 戻る", "↑↓ / k j Scroll     Esc Back"
+                    "↑↓ / k j 移動   S 統計   Esc 戻る",
+                    "↑↓ / k j Scroll   S Stats   Esc Back",
                 ),
                 CYAN,
             )
@@ -539,6 +582,8 @@ class UI:
             if k in (27, 113, *ENTER):
                 return
             k = NAV.get(k, k)
+            if k in (ord("s"), ord("S")):
+                self.statistics()
             offset = max(
                 0,
                 min(
@@ -546,7 +591,193 @@ class UI:
                 ),
             )
 
-    def run(self):
+    def heatmap(self, days, today, cursor, start):
+        current, best = streaks(days, today)
+        self.put(0, self.tr("練習カレンダー", "TRAINING ACTIVITY"), CYAN, bold=True)
+        self.put(
+            2,
+            self.tr(
+                f"累計 {len(self.history)} 回    連続 {current} 日    最長 {best} 日",
+                f"{len(self.history)} sessions    Streak {current}d    Best {best}d",
+            ),
+        )
+        weekdays = self.tr("月火水木金土日", ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])
+        for row, label in enumerate(weekdays):
+            self.put(5 + row, label, MUTED, 1)
+        for week in range(WEEKS):
+            monday = start + timedelta(weeks=week)
+            x = 5 + week * 2
+            if monday.day <= 7 or (
+                week == 0 and (monday + 7 * DAY).month == monday.month
+            ):
+                self.put(4, monday.strftime("%m"), MUTED, x)
+            for row in range(7):
+                day = monday + DAY * row
+                if day > today:
+                    break
+                n = days[day]
+                level = sum(n >= v for v in (1, 2, 3, 5))
+                if day == cursor:
+                    self.put(5 + row, str(n) if n < 10 else "+", SELECT, x)
+                else:
+                    self.put(5 + row, "■" if n else "·", HEAT + level, x)
+        for i, label in enumerate(("0", "1", "2", "3–4", "5+")):
+            self.put(
+                13, ("■ " if i else "· ") + label, HEAT + i if i else MUTED, 10 + i * 7
+            )
+        count = days[cursor]
+        self.put(15, f"{cursor}   " + self.tr(f"{count} 回", f"{count} sessions"), GOLD)
+        self.put(
+            16,
+            self.tr(
+                "完走するとここに記録されます",
+                "Finish a round to fill your first square",
+            )
+            if not days
+            else self.tr("←→ 週   ↑↓ 日   0 今日", "←→ week   ↑↓ day   0 today"),
+            MUTED,
+        )
+        self.put(
+            18,
+            self.tr(
+                "Enter 日別   Tab 詳細統計   Esc 戻る",
+                "Enter Day   Tab Performance   Esc Back",
+            ),
+            CYAN,
+        )
+
+    def performance(self, records, label):
+        self.put(
+            0, self.tr("詳細統計", "PERFORMANCE") + "   /   " + label, CYAN, bold=True
+        )
+        n = len(records)
+        trials = sum(r["mode"][2] for r in records)
+        self.put(2, self.tr(f"{n} 回   {trials} 問", f"{n} sessions   {trials} trials"))
+        if records:
+            peak = max(r["score"] for r in records)
+            mean = sum(r["score"] for r in records) / n
+            self.put(
+                3,
+                self.tr(
+                    f"平均 {mean:.0f} pt    最高 {peak} pt",
+                    f"Mean {mean:.0f} pt    Best {peak} pt",
+                ),
+                GOLD,
+            )
+        else:
+            self.put(
+                3,
+                self.tr("この期間の記録はありません", "No sessions in this period"),
+                GOLD,
+            )
+        headings = self.tr(
+            ["命中率", "誤反応率", "正確度", "反応ms"],
+            ["Hit %", "False %", "Accuracy", "RT ms"],
+        )
+        for x, title in zip((16, 26, 37, 48), headings):
+            self.put(5, title, MUTED, x - width(title))
+        totals = summarize(records)
+        for j, counts in enumerate(totals + [sum(totals, Counter())]):
+            y = 7 + j if j < 4 else 12
+            self.put(y, self.names[j] if j < 4 else self.tr("全体", "All"), CYAN, 2)
+            for x, value, color in zip(
+                (16, 26, 37, 48), metrics(counts), (GREEN, RED, INK, GOLD)
+            ):
+                self.put(y, value, color if counts else MUTED, x - width(value))
+        self.put(
+            14,
+            self.tr(
+                "命中は一致時、誤反応は不一致時の回答率",
+                "Hit / false rates use matches / nonmatches.",
+            ),
+            MUTED,
+        )
+        self.put(
+            15,
+            self.tr(
+                "正確度は正しい見送りを含む。反応は命中平均",
+                "Accuracy includes correct skips. RT = mean hit ms.",
+            ),
+            MUTED,
+        )
+        self.put(
+            17,
+            self.tr(
+                "←→ 期間・最新・日別・現在の設定",
+                "←→ All / 30 days / Latest / Day / Current mode",
+            ),
+            INK,
+        )
+        self.put(
+            19, self.tr("Tab カレンダー    Esc 戻る", "Tab Calendar    Esc Back"), CYAN
+        )
+
+    def statistics(self, latest=False):
+        today = date.today()
+        cursor = today
+        start = calendar_start(today)
+        days = activity(self.history)
+        details = latest
+        index = 2 if latest else 0
+        while True:
+            if not self.frame():
+                self.win.addnstr(
+                    0, 0, "Resize to 54 x 20", max(0, self.win.getmaxyx()[1] - 1)
+                )
+            elif details:
+                label, records = [
+                    (self.tr("全期間", "All time"), self.history),
+                    (
+                        self.tr("直近30日", "Last 30 days"),
+                        [
+                            r
+                            for r in self.history
+                            if (today - 29 * DAY).isoformat()
+                            <= r.get("day", "")
+                            <= today.isoformat()
+                        ],
+                    ),
+                    (self.tr("最新", "Latest"), self.history[:1]),
+                    (
+                        str(cursor),
+                        [r for r in self.history if r.get("day") == cursor.isoformat()],
+                    ),
+                    (
+                        self.tr("現在の設定", "Current mode"),
+                        [r for r in self.history if r["mode"] == self.cfg.mode],
+                    ),
+                ][index]
+                self.performance(records, label)
+            else:
+                self.heatmap(days, today, cursor, start)
+            k = self.key()
+            k = NAV.get(k, k)
+            if k in (27, ord("q")):
+                return
+            if k == 9:
+                details = not details
+            elif details:
+                index = (index + (k == c.KEY_RIGHT) - (k == c.KEY_LEFT)) % 5
+            elif k in ENTER:
+                details = True
+                index = 3
+            elif k == ord("0"):
+                cursor = today
+                start = calendar_start(today)
+            else:
+                delta = {
+                    c.KEY_LEFT: -7,
+                    c.KEY_RIGHT: 7,
+                    c.KEY_DOWN: 1,
+                    c.KEY_UP: -1,
+                }.get(k, 0)
+                cursor = min(today, cursor + delta * DAY)
+                if cursor < start:
+                    start = cursor - DAY * cursor.weekday()
+                elif cursor >= start + 7 * WEEKS * DAY:
+                    start = calendar_start(cursor)
+
+    def run(self, stats=False):
         c.curs_set(0)
         if hasattr(c, "set_escdelay"):
             c.set_escdelay(35)
@@ -557,7 +788,10 @@ class UI:
                     "A 256-color terminal is required.",
                 )
             )
-        palette()
+        palette(self.theme)
+        if stats:
+            self.statistics()
+            return
         while True:
             if not self.frame():
                 self.win.addnstr(
@@ -598,6 +832,13 @@ class UI:
                         if isinstance(val, bool)
                         else max(lo, min(hi, val + delta)),
                     )
+                elif k in (ord("S"), ord("s")):
+                    self.statistics()
+                elif k in (ord("C"), ord("c")):
+                    names = list(THEMES)
+                    self.theme = names[(names.index(self.theme) + 1) % len(names)]
+                    palette(self.theme)
+                    save("theme.json", self.theme)
                 elif k == ord("L"):
                     self.lang = self.tr("en", "ja")
                     save("language.json", self.lang)
