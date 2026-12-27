@@ -1,11 +1,23 @@
 # Dual N-Back ターミナル版
 
+[English](README.en.md) · [テスト](https://github.com/akasataikisiti/dual-n-back-tui/actions/workflows/tests.yml) · [MIT License](LICENSE)
+
 位置と英字の音声を覚え、N 個前と一致した項目を答える Linux 向けのターミナルゲームです。
 形と色も追加できます。
 
+<img src="docs/gameplay.gif" width="560" alt="2-backで位置、形、色を順に当てて180点を獲得するプレイ画面">
+
+この録画では、2つ前と位置が同じ黄色い三角で A、形が同じ赤い丸で S、色が同じ黄色い星で D を押しています。
+
 ## 起動方法
 
-このディレクトリで `./dnb` を実行します。tmux 内でも通常の端末でも動きます。
+```sh
+git clone https://github.com/akasataikisiti/dual-n-back-tui.git
+cd dual-n-back-tui
+./dnb
+```
+
+tmux 内でも通常の端末でも動きます。
 UTF-8、日本語フォント、256色、54列×20行以上が必要です。tmux の小さいペインでは prefix → z で拡大できます。
 
 Python 3.9 以降の curses、英字合成に espeak-ng、再生に paplay と PulseAudio 互換サーバーを使います。
