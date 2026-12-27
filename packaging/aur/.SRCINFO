@@ -1,0 +1,16 @@
+pkgbase = dual-n-back-tui
+	pkgdesc = Terminal Dual N-Back game with spoken letters and training statistics
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://github.com/akasataikisiti/dual-n-back-tui
+	arch = any
+	license = MIT
+	depends = python
+	depends = ncurses
+	optdepends = libpulse: spoken letters and cues via paplay
+	optdepends = pipewire-audio: alternative sound output via pw-play
+	optdepends = alsa-utils: alternative sound output via aplay
+	source = https://github.com/akasataikisiti/dual-n-back-tui/releases/download/v1.1.0/dual_n_back_tui-1.1.0.tar.gz
+	sha256sums = abf33637cc1a1c83c7cc94954a34be1ef05f107bbed5e042622de029dd6af658
+
+pkgname = dual-n-back-tui

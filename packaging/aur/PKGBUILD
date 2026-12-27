@@ -1,0 +1,33 @@
+# Maintainer: akasataikisiti <44862555+akasataikisiti@users.noreply.github.com>
+pkgname=dual-n-back-tui
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Terminal Dual N-Back game with spoken letters and training statistics'
+arch=('any')
+url='https://github.com/akasataikisiti/dual-n-back-tui'
+license=('MIT')
+depends=('python' 'ncurses')
+optdepends=('libpulse: spoken letters and cues via paplay'
+            'pipewire-audio: alternative sound output via pw-play'
+            'alsa-utils: alternative sound output via aplay')
+_module=dual_n_back_tui
+source=("$url/releases/download/v$pkgver/$_module-$pkgver.tar.gz")
+sha256sums=('abf33637cc1a1c83c7cc94954a34be1ef05f107bbed5e042622de029dd6af658')
+
+check() {
+    cd "$_module-$pkgver"
+    /usr/bin/python -m unittest discover -v
+}
+
+package() {
+    cd "$_module-$pkgver"
+    local app="$pkgdir/usr/share/$pkgname"
+    install -Dm644 -t "$app/$_module" "$_module"/*.py
+    install -Dm644 -t "$app/$_module/sounds" "$_module"/sounds/*.wav
+    install -Dm755 dnb "$app/dnb"
+    sed -i '1c#!/usr/bin/python' "$app/dnb"
+    install -d "$pkgdir/usr/bin"
+    ln -s "../share/$pkgname/dnb" "$pkgdir/usr/bin/dnb"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md README.ja.md CHANGELOG.md
+}

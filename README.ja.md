@@ -57,6 +57,8 @@ PATH の案内が出た場合は `uv tool update-shell` を実行して端末を
 | Linux x86_64 | [dnb-linux-x86_64.tar.gz](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest/download/dnb-linux-x86_64.tar.gz) |
 | macOS Apple Silicon | [dnb-macos-arm64.tar.gz](https://github.com/akasataikisiti/dual-n-back-tui/releases/latest/download/dnb-macos-arm64.tar.gz) |
 
+Arch Linux ではログインせずに [PKGBUILD からビルド](packaging/aur) することもできます。AUR にはまだ登録していません。
+
 ### 動作環境
 
 - Linux / macOS。UTF-8、256色、54列×20行以上の端末を使用してください。tmux 内でも動作します。

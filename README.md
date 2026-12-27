@@ -59,6 +59,8 @@ Extract the [release archive](https://github.com/akasataikisiti/dual-n-back-tui/
 
 The macOS executable is unsigned. If macOS blocks it, use the wheel above.
 
+On Arch Linux you can also [build a native package locally](https://github.com/akasataikisiti/dual-n-back-tui/tree/main/packaging/aur) without signing in. The recipe is not yet on the AUR.
+
 ## Requirements
 
 - Use a UTF-8 terminal with 256 colors, Unicode block glyphs and at least 54 columns by 20 rows. Japanese mode also needs a Japanese font.
