@@ -109,7 +109,12 @@ class AppTests(unittest.TestCase):
                 os.write(master, b"\x1b")
                 expect("試聴")
                 os.write(master, b"q")
-                self.assertEqual(proc.wait(timeout=5), 0)
+                # macOS waits for pending terminal output during curses teardown.
+                deadline = time.monotonic() + 10
+                while proc.poll() is None and time.monotonic() < deadline:
+                    if select.select([master], [], [], 0.1)[0]:
+                        os.read(master, 16384)
+                self.assertEqual(proc.poll(), 0)
                 root = Path(folder, "dual-n-back")
                 self.assertEqual(json.loads((root / "language.json").read_text()), "ja")
                 cfg = json.loads((root / "settings.json").read_text())
